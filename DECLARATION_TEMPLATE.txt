@@ -1,0 +1,20 @@
+ACADEMIC INTEGRITY DECLARATION
+
+Course: Object-Oriented Programming
+Project: CampusConnect – Student Communication and Collaboration System
+
+We declare that the submitted project is our group's work. Any external libraries, tools, or references used are acknowledged in the project documentation. We understand that we are responsible for explaining and demonstrating the submitted code.
+
+Member 1: Stuti
+Student ID: ____________________
+Signature: ____________________
+
+Member 2: Keshav
+Student ID: ____________________
+Signature: ____________________
+
+Member 3: Mudit
+Student ID: ____________________
+Signature: ____________________
+
+Date: ____________________

@@ -1,0 +1,21 @@
+TEAM CONTRIBUTIONS (PROPOSED PLAN — CONFIRM AGAINST ACTUAL WORK)
+
+Stuti — 33.33%
+- Client-side Swing GUI and user interaction.
+- Client socket connection and message sending/receiving.
+- Integration and demonstration.
+
+Keshav — 33.33%
+- Server socket implementation.
+- Concurrent client handling and message broadcasting.
+- Server-side protocol and connection error handling.
+
+Mudit — 33.34%
+- SQLite database design and persistence.
+- Registration/authentication data operations.
+- Test plan, test execution records and documentation.
+
+All members:
+- Requirements, integration, debugging, evaluation and final review.
+
+Important: update percentages and descriptions if actual contributions differ. Do not submit a proposed split as a factual record unless the work was actually shared this way.
