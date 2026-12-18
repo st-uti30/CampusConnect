@@ -42,3 +42,9 @@ Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes, not plaintext. SQL sta
 
 ## Testing
 See `TEST_PLAN.md` and `Report.PDF` in the submission package.
+
+## Browser Interface
+The application also provides a browser-based interface using HTML, CSS, JavaScript, Node.js and WebSockets. The Node.js bridge connects browser clients to the Java TCP server on port 5050. The browser interface is served on port 3000.
+
+## Additional Testing
+Registration, login, multiple users, two-way real-time messaging, message history, SQLite tables and password hashing were tested successfully.

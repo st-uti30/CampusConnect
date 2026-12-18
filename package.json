@@ -1,0 +1,27 @@
+{
+  "name": "campusconnect",
+  "version": "1.0.0",
+  "description": "A Java Swing + TCP socket client/server student chat application with SQLite persistence.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/st-uti30/CampusConnect.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/st-uti30/CampusConnect/issues"
+  },
+  "homepage": "https://github.com/st-uti30/CampusConnect#readme",
+  "dependencies": {
+    "ws": "^8.23.3"
+  }
+}

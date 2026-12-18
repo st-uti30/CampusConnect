@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CampusConnect</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172033}
+header{background:#172554;color:white;padding:20px 7%;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:23px}
+header span{font-size:13px;color:#cbd5e1}
+main{max-width:950px;margin:35px auto;padding:0 18px}
+.panel{background:white;border-radius:15px;padding:25px;box-shadow:0 5px 22px #0f172a12}
+h2{margin-top:0}
+input{width:100%;padding:13px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button{border:0;border-radius:8px;padding:12px 18px;background:#2563eb;color:white;font-weight:bold;cursor:pointer}
+button:hover{background:#1d4ed8}
+button.secondary{background:#e2e8f0;color:#172033}
+button:disabled{opacity:.5;cursor:not-allowed}
+.tabs{display:flex;gap:10px;margin-bottom:20px}
+.tabs button{flex:1}
+.hidden{display:none!important}
+#status{margin:12px 0;color:#475569;font-size:14px;min-height:18px}
+#chatPanel{display:grid;grid-template-columns:1fr;gap:15px}
+#messages{height:350px;overflow-y:auto;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:15px}
+.message{padding:10px 12px;margin:8px 0;background:#e0e7ff;border-radius:9px;overflow-wrap:anywhere}
+.message.system{background:#f1f5f9;color:#475569;font-size:13px}
+.message strong{display:block;margin-bottom:4px;font-size:13px}
+#sendRow{display:flex;gap:10px}
+#sendRow input{margin:0}
+#sendRow button{white-space:nowrap}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+small{color:#64748b}
+@media(max-width:600px){header{padding:18px}main{margin:18px auto}.panel{padding:18px}#sendRow{flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+  <h1>CampusConnect</h1>
+  <span>Student Communication System</span>
+</header>
+
+<main>
+  <section id="authPanel" class="panel">
+    <h2>Welcome to CampusConnect</h2>
+    <p>Connect and communicate with other students.</p>
+    <div class="tabs">
+      <button id="loginTab">Login</button>
+      <button id="registerTab" class="secondary">Register</button>
+    </div>
+
+    <form id="authForm">
+      <label for="username">Username</label>
+      <input id="username" required minlength="3" maxlength="30" autocomplete="username">
+
+      <label for="password">Password</label>
+      <input id="password" type="password" required minlength="4" autocomplete="current-password">
+
+      <button id="authButton" type="submit" disabled>Connecting...</button>
+    </form>
+    <div id="status">Connecting to CampusConnect server...</div>
+    <small>Use the Register tab to create a new account.</small>
+  </section>
+
+  <section id="chatPanel" class="panel hidden">
+    <div class="topline">
+      <div>
+        <h2>Student Chat</h2>
+        <small id="welcomeText"></small>
+      </div>
+      <button id="logoutButton" class="secondary">Logout</button>
+    </div>
+
+    <div id="messages"></div>
+
+    <form id="sendRow">
+      <input id="messageInput" placeholder="Type your message..." maxlength="1000" required>
+      <button type="submit">Send</button>
+    </form>
+    <div id="chatStatus"></div>
+  </section>
+</main>
+
+<script>
+let socket;
+let mode = "LOGIN";
+let currentUser = "";
+let connected = false;
+
+const authPanel = document.getElementById("authPanel");
+const chatPanel = document.getElementById("chatPanel");
+const statusBox = document.getElementById("status");
+const authButton = document.getElementById("authButton");
+const messages = document.getElementById("messages");
+
+function setStatus(message) {
+  statusBox.textContent = message;
+}
+
+function addMessage(sender, text, system = false) {
+  const item = document.createElement("div");
+  item.className = "message" + (system ? " system" : "");
+
+  if (!system) {
+    const name = document.createElement("strong");
+    name.textContent = sender;
+    item.appendChild(name);
+  }
+
+  const content = document.createElement("span");
+  content.textContent = text;
+  item.appendChild(content);
+
+  messages.appendChild(item);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function connect() {
+  const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  socket = new WebSocket(`${protocol}//${location.host}`);
+
+  socket.onopen = () => {
+    setStatus("Connected. Waiting for Java server...");
+  };
+
+  socket.onmessage = (event) => {
+    const message = event.data;
+
+    if (message === "BRIDGE_CONNECTED") {
+      connected = true;
+      authButton.disabled = false;
+      authButton.textContent = mode === "LOGIN" ? "Login" : "Register";
+      setStatus("Connected and ready.");
+      return;
+    }
+
+    if (message.startsWith("LOGIN_OK|")) {
+      currentUser = message.substring("LOGIN_OK|".length);
+      authPanel.classList.add("hidden");
+      chatPanel.classList.remove("hidden");
+      document.getElementById("welcomeText").textContent =
+        "Logged in as " + currentUser;
+      addMessage("CampusConnect", "You are now connected to the chat.", true);
+      return;
+    }
+
+    if (message.startsWith("CHAT|")) {
+      const parts = message.split("|");
+      const sender = parts[1] || "Student";
+      const content = parts.slice(2).join("|");
+      addMessage(sender, content);
+      return;
+    }
+
+    if (message.startsWith("SYSTEM|")) {
+      addMessage("System", message.substring(7), true);
+      return;
+    }
+
+    if (message.startsWith("HISTORY|")) {
+      const history = message.substring(8);
+      if (history) {
+        history.split("¶").forEach(entry => {
+          if (entry.trim()) addMessage("Previous message", entry, true);
+        });
+      }
+      return;
+    }
+
+    if (message.startsWith("ERROR|")) {
+      const error = message.substring(6);
+      if (chatPanel.classList.contains("hidden")) setStatus(error);
+      else document.getElementById("chatStatus").textContent = error;
+      return;
+    }
+
+    if (message.startsWith("INFO|") || message.startsWith("OK|")) {
+      const text = message.substring(message.indexOf("|") + 1);
+      if (chatPanel.classList.contains("hidden")) setStatus(text);
+      else document.getElementById("chatStatus").textContent = text;
+      return;
+    }
+
+    addMessage("Server", message, true);
+  };
+
+  socket.onclose = () => {
+    connected = false;
+    authButton.disabled = true;
+    authButton.textContent = "Disconnected";
+    setStatus("Connection closed. Refresh the page to reconnect.");
+  };
+
+  socket.onerror = () => {
+    setStatus("Connection error. Check that both servers are running.");
+  };
+}
+
+document.getElementById("loginTab").addEventListener("click", () => {
+  mode = "LOGIN";
+  authButton.textContent = connected ? "Login" : "Connecting...";
+  document.getElementById("loginTab").className = "";
+  document.getElementById("registerTab").className = "secondary";
+  document.getElementById("password").autocomplete = "current-password";
+});
+
+document.getElementById("registerTab").addEventListener("click", () => {
+  mode = "REGISTER";
+  authButton.textContent = connected ? "Register" : "Connecting...";
+  document.getElementById("registerTab").className = "";
+  document.getElementById("loginTab").className = "secondary";
+  document.getElementById("password").autocomplete = "new-password";
+});
+
+document.getElementById("authForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  if (!connected || socket.readyState !== WebSocket.OPEN) {
+    setStatus("Not connected to the server.");
+    return;
+  }
+
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (username.includes("|") || password.includes("|")) {
+    setStatus("The username and password cannot contain the | character.");
+    return;
+  }
+
+  socket.send(`${mode}|${username}|${password}`);
+});
+
+document.getElementById("sendRow").addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const input = document.getElementById("messageInput");
+  const message = input.value.trim();
+
+  if (!message || socket.readyState !== WebSocket.OPEN) return;
+
+  socket.send("MESSAGE|" + message);
+  input.value = "";
+  input.focus();
+});
+
+document.getElementById("logoutButton").addEventListener("click", () => {
+  if (socket.readyState === WebSocket.OPEN) {
+    socket.send("LOGOUT");
+  }
+
+  socket.close();
+  chatPanel.classList.add("hidden");
+  authPanel.classList.remove("hidden");
+  currentUser = "";
+  setStatus("You have logged out. Refresh the page to connect again.");
+});
+
+connect();
+</script>
+</body>
+</html>
